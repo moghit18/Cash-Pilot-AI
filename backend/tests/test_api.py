@@ -1,8 +1,9 @@
 from datetime import timedelta
 
 import httpx
+import pytest
 
-from app.main import today
+from app.main import create_app, today
 
 
 def day(offset=0):
@@ -32,6 +33,47 @@ def test_auth_required_and_login(make_client):
     assert "password_hash" not in anon.get("/api/me").json()
     anon.post("/api/auth/logout")
     assert anon.get("/api/me").status_code == 401
+
+
+def test_configured_frontend_origin_can_use_session_cookie(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "cors.db"))
+    monkeypatch.setenv("FRONTEND_ORIGINS", "https://cash-pilot-ai.vercel.app")
+    monkeypatch.setenv("COOKIE_SAMESITE", "none")
+    monkeypatch.setenv("COOKIE_SECURE", "true")
+    with TestClient(create_app()) as client:
+        origin = "https://cash-pilot-ai.vercel.app"
+        preflight = client.options(
+            "/api/auth/register",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type",
+            },
+        )
+        assert preflight.status_code == 200
+        assert preflight.headers["access-control-allow-origin"] == origin
+        assert preflight.headers["access-control-allow-credentials"] == "true"
+
+        response = client.post(
+            "/api/auth/register",
+            headers={"Origin": origin},
+            json={"email": "cors@example.com", "password": "password123", "name": "Owner"},
+        )
+        assert response.status_code == 201
+        cookie = response.headers["set-cookie"].lower()
+        assert "samesite=none" in cookie
+        assert "secure" in cookie
+
+
+def test_cross_site_cookie_requires_secure(monkeypatch):
+    from app.auth import _cookie_options
+
+    monkeypatch.setenv("COOKIE_SAMESITE", "none")
+    monkeypatch.setenv("COOKIE_SECURE", "false")
+    with pytest.raises(ValueError, match="COOKIE_SECURE must be true"):
+        _cookie_options()
 
 
 def test_login_is_throttled(make_client):

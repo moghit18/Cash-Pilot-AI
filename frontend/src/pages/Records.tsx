@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, Card, CATEGORIES, confirmDelete, day, Empty, Form, Loading, Modal, money, Notice, Page, Stat, toPaise, useData } from "../lib";
+import { api, apiUrl, Card, CATEGORIES, confirmDelete, day, Empty, Form, Loading, Modal, money, Notice, Page, Stat, toPaise, useData } from "../lib";
 
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
@@ -67,7 +67,7 @@ export function Transactions() {
   const done = () => { setEdit(null); reload(); };
   return (
     <Page title="Transactions" sub="Money already received or spent. Entries dated before your opening balance date (see Settings) do not change the cash balance." actions={<>
-      <a className="btn btn-ghost" href={"/api/transactions/export?" + query}>Export CSV</a>
+      <a className="btn btn-ghost" href={apiUrl("/transactions/export?" + query)}>Export CSV</a>
       <button className="btn btn-ghost" onClick={() => setImporting(true)}>Import CSV</button>
       <button className="btn btn-ghost" onClick={() => setEdit({ type: "expense" })}>+ Expense</button>
       <button className="btn btn-primary" onClick={() => setEdit({ type: "income" })}>+ Income</button></>}>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CategoryBars, CompareChart } from "../charts";
-import { api, Card, day, Empty, Form, Loading, money, Notice, Page, Stat, toPaise, useData } from "../lib";
+import { api, apiUrl, Card, day, Empty, Form, Loading, money, Notice, Page, Stat, toPaise, useData } from "../lib";
 
 const PROMPTS = ["Explain my cash flow for the next 30 days", "Will I run short of cash, and why?", "Any unusual expenses?", "Summarise this month"];
 
@@ -114,7 +114,7 @@ export function Reports() {
   const { data: r, error } = useData(`/report?start=${range.start}&end=${range.end}`);
   return (
     <Page title="Financial reports" sub="Cash received and paid in a period. This is not an audited or tax statement." actions={<>
-      <a className="btn btn-ghost" href={`/api/transactions/export?start=${range.start}&end=${range.end}`}>Download CSV</a>
+      <a className="btn btn-ghost" href={apiUrl(`/transactions/export?start=${range.start}&end=${range.end}`)}>Download CSV</a>
       <button className="btn btn-primary" onClick={() => print()}>Print / Save PDF</button></>}>
       <div className="flex flex-wrap gap-2">{(["start", "end"] as const).map((k) => <label key={k} className="text-xs font-bold capitalize text-mute">{k}<input className="input mt-1" type="date" value={range[k]} onChange={(e) => e.target.value && setRange({ ...range, [k]: e.target.value })} /></label>)}</div>
       {error ? <Notice tone="bad">{error}</Notice> : !r ? <Loading /> : <>

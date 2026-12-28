@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: cashpilot-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: none
+      - key: FRONTEND_ORIGINS
+        value: https://cash-pilot-ai.vercel.app
+      - key: DATABASE_PATH
+        value: /data/cashpilot.db

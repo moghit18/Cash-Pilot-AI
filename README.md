@@ -48,7 +48,26 @@ scoped to the signed-in user, input validation, CSV size/row limits and formula-
 headers. CashPilot never initiates payments.
 
 ## Deploy
-The `Dockerfile` serves the API and UI from one container:
+
+### Vercel frontend + Render API
+
+Set the Vercel project's root directory to `frontend/` and use the Vite
+framework preset. Deploy the API separately on Render from this repository's
+`render.yaml`. After Render creates the service, set `VITE_API_URL` in the
+Vercel project's Production environment to the API's public origin (for
+example, `https://your-service.onrender.com`), then redeploy the frontend.
+The API's `FRONTEND_ORIGINS` must exactly include
+`https://cash-pilot-ai.vercel.app`; add any Vercel preview origins you intend
+to use as comma-separated values. The cross-origin session cookie requires
+`COOKIE_SAMESITE=none` and `COOKIE_SECURE=true`, already specified by the
+Render Blueprint.
+
+Render's free service filesystem is ephemeral. To keep accounts and financial
+records across restarts and deploys, attach a persistent disk mounted at
+`/data` (requires a Render plan that supports persistent disks); the Blueprint
+sets `DATABASE_PATH=/data/cashpilot.db`.
+
+The `Dockerfile` can also serve the API and UI together from one container:
 ```bash
 docker build -t cashpilot .
 docker run -p 8000:8000 -v cashpilot-data:/data -e GEMINI_API_KEY=... cashpilot

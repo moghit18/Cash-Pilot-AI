@@ -41,18 +41,30 @@ def _digest(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def _cookie_options() -> tuple[str, bool]:
+    same_site = os.getenv("COOKIE_SAMESITE", "strict").lower()
+    secure = os.getenv("COOKIE_SECURE", "false").lower() == "true"
+    if same_site not in {"strict", "lax", "none"}:
+        raise ValueError("COOKIE_SAMESITE must be strict, lax, or none")
+    if same_site == "none" and not secure:
+        raise ValueError("COOKIE_SECURE must be true when COOKIE_SAMESITE is none")
+    return same_site, secure
+
+
 def start_session(con, response: Response, user_id: int) -> None:
     token = secrets.token_urlsafe(32)
     expires = datetime.now(timezone.utc) + timedelta(days=7)
     con.execute("INSERT INTO sessions VALUES(?,?,?)", (_digest(token), user_id, expires.isoformat()))
-    response.set_cookie(COOKIE, token, httponly=True, samesite="strict", max_age=7 * 86400,
-                        secure=os.getenv("COOKIE_SECURE", "false").lower() == "true")
+    same_site, secure = _cookie_options()
+    response.set_cookie(COOKIE, token, httponly=True, samesite=same_site, max_age=7 * 86400,
+                        secure=secure)
 
 
 def end_session(request: Request, response: Response) -> None:
     with connect() as con:
         con.execute("DELETE FROM sessions WHERE token_hash=?", (_digest(request.cookies.get(COOKIE, "")),))
-    response.delete_cookie(COOKIE)
+    same_site, secure = _cookie_options()
+    response.delete_cookie(COOKIE, samesite=same_site, secure=secure)
 
 
 def current_user(request: Request) -> dict:
